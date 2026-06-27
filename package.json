@@ -1,0 +1,22 @@
+{
+  "name": "transpak-fleet-predictive-tracker",
+  "version": "1.0.0",
+  "description": "Enterprise Fleet Predictive Maintenance Core Engine Stack for TransPak Freight",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "node api/index.js",
+    "dev": "nodemon api/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "private": true
+}

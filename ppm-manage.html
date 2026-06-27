@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransPak — Configure PPM Rule</title>
+    <style>
+        :root {
+            --bg-base: #f8fafc;
+            --surface-panel: #ffffff;
+            --border-prime: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --accent-lux: #1e293b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-base); color: var(--text-dark); padding: 3rem 2rem; }
+        header { max-width: 600px; margin: 0 auto 3rem auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--border-prime); padding-bottom: 1.5rem; }
+        h1 { font-size: 1.5rem; font-weight: 600; text-transform: uppercase; }
+        nav a { text-decoration: none; color: var(--text-muted); font-size: 0.9rem; margin-left: 2rem; }
+        main { max-width: 600px; margin: 0 auto; }
+        .panel { background: var(--surface-panel); border: 1px solid var(--border-prime); border-radius: 6px; padding: 2.5rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; }
+        input, select { width: 100%; padding: 0.75rem 1rem; font-size: 0.95rem; border: 1px solid var(--border-prime); border-radius: 4px; }
+        button { background: var(--accent-lux); color: #fff; border: none; width: 100%; padding: 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; text-transform: uppercase; }
+        
+        /* Mobile Responsive Design */
+        @media screen and (max-width: 768px) {
+            body { padding: 1.5rem 1rem; }
+            header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            nav { flex-wrap: wrap; gap: 0.5rem; }
+            nav a { margin-left: 0; font-size: 0.8rem; }
+            h1 { font-size: 1.25rem; }
+            main { max-width: 100%; }
+            .panel { padding: 1.5rem; }
+            label { font-size: 0.7rem; }
+            input, select { font-size: 0.9rem; padding: 0.65rem; }
+            button { font-size: 0.8rem; }
+        }
+        
+        @media screen and (max-width: 480px) {
+            body { padding: 1rem; }
+            header { padding-bottom: 1rem; }
+            h1 { font-size: 1rem; }
+            nav a { font-size: 0.7rem; margin-left: 0.25rem; }
+            main { max-width: 100%; }
+            .panel { padding: 1rem; }
+            .form-group { margin-bottom: 1.25rem; }
+            label { font-size: 0.65rem; }
+            input, select { font-size: 0.85rem; padding: 0.5rem; }
+            button { font-size: 0.75rem; padding: 0.75rem; }
+            p { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>TransPak</h1>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">PPM Engine Parameter Setup</p>
+        </div>
+        <nav><a href="calendar.html" style="color: var(--text-dark);">← Back</a></nav>
+    </header>
+
+    <main>
+        <div class="panel">
+            <form id="ppmForm">
+                <div class="form-group">
+                    <label for="vehicle_id">Target Asset</label>
+                    <select id="vehicle_id" required><option value="">Loading vehicles...</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="service_type">Maintenance Service Job Type Description</label>
+                    <input type="text" id="service_type" required placeholder="e.g. Engine Calibration & Filter Refresh">
+                </div>
+                <div class="form-group">
+                    <label for="interval_km">Max Allowed Mileage Interval Threshold (KM)</label>
+                    <input type="number" id="interval_km" required placeholder="e.g. 15000">
+                </div>
+                <div class="form-group">
+                    <label for="interval_days">Max Allowed Time Lifespan Threshold (Days)</label>
+                    <input type="number" id="interval_days" required placeholder="e.g. 180">
+                </div>
+                <div class="form-group">
+                    <label for="last_performed_odometer">Baseline/Last Performed Odometer (KM)</label>
+                    <input type="number" id="last_performed_odometer" required value="0">
+                </div>
+                <div class="form-group">
+                    <label for="last_performed_date">Baseline/Last Performed Date</label>
+                    <input type="date" id="last_performed_date" required>
+                </div>
+                <button type="submit">Save Compliance Matrix Interval</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            document.getElementById('last_performed_date').value = new Date().toISOString().split('T')[0];
+            const response = await fetch('/api/vehicles');
+            const vehicles = await response.json();
+            const select = document.getElementById("vehicle_id");
+            select.innerHTML = '<option value="">-- Select Asset --</option>';
+            vehicles.forEach(v => {
+                select.innerHTML += `<option value="${v.vehicle_id}">${v.license_plate}</option>`;
+            });
+        });
+
+        document.getElementById("ppmForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                vehicle_id: parseInt(document.getElementById("vehicle_id").value),
+                service_type: document.getElementById("service_type").value,
+                interval_km: parseInt(document.getElementById("interval_km").value),
+                interval_days: parseInt(document.getElementById("interval_days").value),
+                last_performed_odometer: parseInt(document.getElementById("last_performed_odometer").value),
+                last_performed_date: document.getElementById("last_performed_date").value
+            };
+
+            const response = await fetch('/api/ppm_schedule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                alert("PPM Configuration rule successfully synchronized.");
+                window.location.href = "calendar.html";
+            } else {
+                alert("Failed to commit compliance config.");
+            }
+        });
+    </script>
+</body>
+</html>

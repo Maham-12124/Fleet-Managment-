@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransPak — Fleet Dashboard</title>
+    <!-- LEAFLET MAP STYLES (2026/2027 MODERN DISPATCH STANDARDS) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg-base: #f5f2eb;          /* Visible Premium Off-White */
+            --surface-panel: #ffffff;
+            --border-prime: #e5dfd3;
+            --text-dark: #2d2a22;
+            --text-muted: #7c7667;
+            --accent-lux: #cca43b;        /* Deep Mustard Yellow */
+            
+            --status-active-bg: #f0fdf4;
+            --status-active-text: #166534;
+            --status-maint-bg: #fffbeb;
+            --status-maint-text: #854d0e;
+            --ai-panel-bg: #faf9f5;
+            --alert-critical: #b91c1c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-base); color: var(--text-dark); padding: 3rem 2rem; }
+        
+        header { max-width: 1200px; margin: 0 auto 3rem auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--accent-lux); padding-bottom: 1.5rem; position: relative; }
+        h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; text-transform: uppercase; color: var(--text-dark); }
+        .brand-accent { color: var(--accent-lux); }
+        
+        nav { display: flex; align-items: center; }
+        nav a { text-decoration: none; color: var(--text-muted); font-size: 0.9rem; margin-left: 2rem; transition: all 0.2s; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0; }
+        nav a:hover { color: var(--accent-lux); }
+        nav a.active { color: var(--text-dark); border-bottom: 3px solid var(--accent-lux); }
+        
+        /* BELL NOTIFICATION CONTAINER & LUXURY BADGE STYLES */
+        .notification-wrapper { position: relative; display: flex; align-items: center; margin-left: 2rem; cursor: pointer; }
+        .bell-icon { font-size: 1.25rem; color: var(--text-dark); transition: transform 0.3s ease; }
+        .bell-icon.animating { animation: bell-ring 0.6s ease-in-out infinite alternate; }
+        .notification-badge { position: absolute; top: -6px; right: -8px; width: 8px; height: 8px; background: var(--alert-critical); border-radius: 50%; display: none; }
+        .notification-badge.active { display: block; animation: pulse-glow 1.2s infinite; }
+        
+        /* NOTIFICATION DROPDOWN PANEL */
+        .notification-dropdown { display: none; position: absolute; top: 110%; right: 0; width: 320px; background: var(--surface-panel); border: 1px solid var(--border-prime); border-radius: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); z-index: 2000; padding: 1rem; }
+        .notification-dropdown-header { font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-prime); padding-bottom: 0.5rem; }
+        .notification-item { font-size: 0.85rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--border-prime); color: var(--text-dark); line-height: 1.4; }
+        .notification-item:last-child { border-bottom: none; }
+
+        main { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+        .panel { background: var(--surface-panel); border: 1px solid var(--border-prime); border-radius: 6px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.01); }
+        .panel-header { padding: 1.5rem; border-bottom: 1px solid var(--border-prime); background: #faf8f5; display: flex; justify-content: space-between; align-items: center; }
+        .panel-title { font-size: 1.1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text-dark); }
+        
+        /* ELEGANT GLASSMORPHISM EXPORT BUTTON STYLE */
+        .btn-export-glass {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(45, 42, 34, 0.15);
+            color: var(--text-dark);
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-export-glass:hover {
+            background: var(--text-dark);
+            color: #ffffff;
+            border-color: var(--text-dark);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+        .btn-export-glass:active {
+            transform: translateY(0);
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: #fdfbf7; padding: 1rem 1.5rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-muted); border-bottom: 2px solid var(--border-prime); }
+        td { padding: 1.25rem 1.5rem; font-size: 0.9rem; border-bottom: 1px solid var(--border-prime); color: var(--text-dark); }
+        
+        .badge { padding: 0.35rem 0.75rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+        .badge.active { background: var(--status-active-bg); color: var(--status-active-text); }
+        .badge.maintenance { background: var(--status-maint-bg); color: var(--status-maint-text); }
+        
+        .order-indicator { color: #b91c1c; font-weight: 600; background: #fef2f2; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; }
+        
+        .action-link { color: var(--accent-lux); text-decoration: none; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px transparent solid; transition: border 0.2s; cursor: pointer; }
+        .action-link:hover { border-bottom: 1px solid var(--accent-lux); }
+
+        .ai-section { display: none; background: var(--ai-panel-bg); border-top: 2px solid var(--accent-lux); padding: 2rem; }
+        .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
+        .ai-card { background: #ffffff; border: 1px solid var(--border-prime); padding: 1.25rem; border-radius: 4px; }
+        .ai-card-title { font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+        .ai-card-value { font-size: 1.3rem; font-weight: 700; color: var(--text-dark); }
+        .ai-response-box { margin-top: 1.5rem; background: #ffffff; border: 1px solid var(--border-prime); padding: 1.5rem; border-radius: 4px; line-height: 1.6; font-size: 0.95rem; border-left: 4px solid var(--accent-lux); }
+        .grok-badge { background: #000000; color: #ffffff; font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 3px; font-weight: 700; vertical-align: middle; margin-left: 0.5rem; letter-spacing: 0.05em; }
+
+        #mapContainer { height: 350px; width: 100%; background: #eae5db; border-top: 1px solid var(--border-prime); position: relative; }
+        .map-overlay-badge { position: absolute; top: 15px; right: 15px; z-index: 1000; background: rgba(255,255,255,0.9); padding: 0.5rem 1rem; border: 1px solid var(--border-prime); border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* KEYFRAMES FOR ADVANCED CHOREOGRAPHY RENDER */
+        @keyframes bell-ring {
+            0% { transform: rotate(-10deg); }
+            100% { transform: rotate(10deg); }
+        }
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Trans<span class="brand-accent">Pak</span></h1>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Fleet Intelligence & Logistics Platform</p>
+        </div>
+        <div style="display: flex; align-items: center;">
+            <nav>
+                <a href="index.html" class="active">Console Dashboard</a>
+                <a href="form.html">Log Operations</a>
+                <a href="calendar.html">PPM Compliance</a>
+            </nav>
+            
+            <!-- LUXURY BELL NOTIFICATION WORKFLOW -->
+            <div class="notification-wrapper" onclick="toggleNotificationDropdown()">
+                <div class="bell-icon" id="bellIcon">🔔</div>
+                <div class="notification-badge" id="bellBadge"></div>
+                
+                <div class="notification-dropdown" id="notificationDropdown">
+                    <div class="notification-dropdown-header">Compliance Warnings</div>
+                    <div id="notificationList">
+                        <div style="color: var(--text-muted); font-size: 0.8rem;">No critical asset overruns logged.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ACTIVE ROUTE TELEMETRY TRACKER -->
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title">Active Route Telemetry Tracker</h3>
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Live Dispatch Network (Pakistan)</span>
+            </div>
+            <div id="mapContainer">
+                <div class="map-overlay-badge" id="mapStatus">System Ready • Click 'Track Route' below</div>
+                <div id="fleetMap" style="height: 100%; width: 100%;"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title">Fleet Deployment Matrix</h3>
+                <!-- INJECTED GLASSMORPHISM EXPORT SYSTEM BUTTON -->
+                <button class="btn-export-glass" onclick="exportTableToCSV('fleet-audit-report.csv')">
+                    📦 Export Fleet Audit
+                </button>
+            </div>
+            <table id="fleetTable">
+                <thead>
+                    <tr>
+                        <th>Asset Identification</th>
+                        <th>Classification Profile</th>
+                        <th>Odometer Metric</th>
+                        <th>Asset Status</th>
+                        <th>Open Maintenance Orders</th>
+                        <th>Telemetry Diagnostics</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Streaming fleet matrices...</td></tr>
+                </tbody>
+            </table>
+            
+            <div id="aiInsightsPanel" class="ai-section">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h4 id="aiAssetTitle" class="panel-title" style="font-size: 1rem;">Asset Telemetry Diagnostics</h4>
+                    <div>
+                        <span id="grokStatus" class="grok-badge">Grok-Beta Engine</span>
+                    </div>
+                </div>
+                
+                <div class="ai-grid">
+                    <div class="ai-card">
+                        <div class="ai-card-title">Tracked Distance</div>
+                        <div id="aiKm" class="ai-card-value">—</div>
+                    </div>
+                    <div class="ai-card">
+                        <div class="ai-card-title">Fuel Disbursed</div>
+                        <div id="aiFuel" class="ai-card-value">—</div>
+                    </div>
+                    <div class="ai-card">
+                        <div class="ai-card-title">Calculated Efficiency</div>
+                        <div id="aiEfficiency" class="ai-card-value">—</div>
+                    </div>
+                </div>
+
+                <div id="aiGrokResponse" class="ai-response-box">
+                    Extracting mathematical parameters and querying Grok layer analytics...
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- LEAFLET ROUTING PARSER ENGINE -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map, activeMarker, activePolyline, movementInterval;
+
+        const GEO_COORDINATES = {
+            "Lahore": [31.5204, 74.3587],
+            "Karachi": [24.8607, 67.0011],
+            "Islamabad": [33.6844, 73.0479],
+            "Multan": [30.1575, 71.5249],
+            "Faisalabad": [31.4504, 73.1350],
+            "Peshawar": [34.0151, 71.5249],
+            "Gujranwala": [32.1877, 74.1945]
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadFleetDashboard();
+            initializeGlobalMap();
+            initiateCompliancePolling();
+        });
+
+        function initializeGlobalMap() {
+            map = L.map('fleetMap', { zoomControl: false }).setView([30.3753, 69.3451], 5);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+            }).addTo(map);
+        }
+
+        async function loadFleetDashboard() {
+            const tbody = document.querySelector("#fleetTable tbody");
+            try {
+                let response = await fetch('/api/fleet');
+                if (!response.ok) response = await fetch('/api/vehicles');
+                
+                const data = await response.json();
+                tbody.innerHTML = "";
+
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No asset records setup yet.</td></tr>`;
+                    return;
+                }
+
+                data.forEach(item => {
+                    const row = document.createElement("tr");
+                    const statusStr = item.status || 'Active';
+                    const statusClass = statusStr.toLowerCase() === 'active' ? 'active' : 'maintenance';
+                    const openOrders = item.open_orders || 0;
+                    const orderDisplay = openOrders > 0 ? `<span class="order-indicator">${openOrders} Active Orders</span>` : `<span style="color: var(--text-muted); font-size:0.85rem;">0 Active Orders</span>`;
+                    const currentOdom = item.current_odometer || item.last_performed_odometer || 0;
+
+                    row.innerHTML = `
+                        <td style="font-weight: 600; color: var(--text-dark);">${item.license_plate}</td>
+                        <td>${item.make || ''} ${item.model || ''}</td>
+                        <td style="font-weight: 500;">${parseInt(currentOdom).toLocaleString()} KM</td>
+                        <td><span class="badge ${statusClass}">${statusStr}</span></td>
+                        <td>${orderDisplay}</td>
+                        <td>
+                            <a onclick="triggerGrokAnalysis('${item.vehicle_id}')" class="action-link" style="margin-right: 15px;">Analyze AI</a>
+                            <a onclick="simulateRouteTracking('${item.license_plate}', '${item.vehicle_id}')" class="action-link" style="color: #2d2a22;">Track Route</a>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Dashboard render failed:", err);
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #b91c1c;">Database connection stream execution failure.</td></tr>`;
+            }
+        }
+
+        // COMPLIANCE ENGINE & POLLING TELEMETRY
+        async function initiateCompliancePolling() {
+            if (Notification.permission === "default") {
+                Notification.requestPermission();
+            }
+            checkCalendarCompliance();
+            setInterval(checkCalendarCompliance, 30000);
+        }
+
+        async function checkCalendarCompliance() {
+            const bell = document.getElementById("bellIcon");
+            const badge = document.getElementById("bellBadge");
+            const list = document.getElementById("notificationList");
+
+            try {
+                const response = await fetch('/api/ppm/calendar');
+                if (!response.ok) return;
+                
+                const entries = await response.json();
+                const overdueTasks = entries.filter(task => task.status && task.status.toUpperCase() === "OVERDUE");
+
+                if (overdueTasks.length > 0) {
+                    bell.classList.add("animating");
+                    badge.classList.add("active");
+                    
+                    list.innerHTML = overdueTasks.map(task => `
+                        <div class="notification-item">
+                            <strong>⚠️ CRITICAL OVERDUE:</strong> Asset ${task.license_plate || 'Fleet'} needs 
+                            <em>${task.service_type || 'Scheduled Service'}</em> immediately.
+                        </div>
+                    `).join('');
+
+                    if (Notification.permission === "granted") {
+                        new Notification("TransPak Compliance Alert", {
+                            body: `${overdueTasks.length} critical fleet asset schedules are currently OVERDUE.`,
+                            icon: "/favicon.ico"
+                        });
+                    }
+                } else {
+                    bell.classList.remove("animating");
+                    badge.classList.remove("active");
+                    list.innerHTML = `<div style="color: var(--text-muted); font-size: 0.8rem;">No critical asset overruns logged.</div>`;
+                }
+            } catch (err) {
+                console.warn("Compliance pipeline exception trace:", err);
+            }
+        }
+
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById("notificationDropdown");
+            dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.notification-wrapper')) {
+                document.getElementById("notificationDropdown").style.display = "none";
+            }
+        });
+
+        // ==========================================
+        // PURE VANILLA JAVASCRIPT AUTOMATED CSV EXPORT
+        // ==========================================
+        function exportTableToCSV(filename) {
+            const csv = [];
+            const rows = document.querySelectorAll("#fleetTable tr");
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = [], cols = rows[i].querySelectorAll("td, th");
+                
+                // Hum aakhri column (Telemetry Diagnostics Actions) ko chor kar baki sara authentic data clean parse karenge
+                for (let j = 0; j < cols.length - 1; j++) {
+                    // Excel cleaning: double quotes aur extra line breaks ko formatting se sanitize karna
+                    let dataText = cols[j].innerText.replace(/"/g, '""').trim();
+                    row.push('"' + dataText + '"');
+                }
+                csv.push(row.join(","));
+            }
+
+            // Downloader Stream Injection logic
+            const csvFile = new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const downloadLink = document.createElement("a");
+            
+            downloadLink.download = filename;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = "none";
+            document.body.appendChild(downloadLink);
+            
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        async function simulateRouteTracking(licensePlate, vehicleId) {
+            const statusBadge = document.getElementById("mapStatus");
+            clearInterval(movementInterval);
+            
+            if(activeMarker) map.removeLayer(activeMarker);
+            if(activePolyline) map.removeLayer(activePolyline);
+
+            statusBadge.innerText = `Fetching structural logs for ${licensePlate}...`;
+
+            try {
+                const res = await fetch(`/api/analytics/grok-insights/${vehicleId}`);
+                const telemetry = await res.json();
+                
+                let startCity = "Lahore"; 
+                let endCity = "Karachi"; 
+
+                statusBadge.innerText = `Simulating Route: ${startCity} ➔ ${endCity} (${licensePlate})`;
+                
+                const startCoords = GEO_COORDINATES[startCity];
+                const endCoords = GEO_COORDINATES[endCity];
+
+                map.setView(startCoords, 6);
+
+                activePolyline = L.polyline([startCoords, endCoords], {
+                    color: '#cca43b',
+                    weight: 3,
+                    opacity: 0.7,
+                    dashArray: '5, 10'
+                }).addTo(map);
+
+                activeMarker = L.circleMarker(startCoords, {
+                    radius: 8,
+                    fillColor: '#2d2a22',
+                    color: '#ffffff',
+                    weight: 2,
+                    fillOpacity: 1
+                }).addTo(map).bindPopup(`<strong>${licensePlate}</strong><br>Status: Transit Pipeline active.`).openPopup();
+
+                let count = 0;
+                const steps = 100;
+                
+                movementInterval = setInterval(() => {
+                    count++;
+                    if (count > steps) {
+                        clearInterval(movementInterval);
+                        statusBadge.innerText = `Delivered • ${licensePlate} arrived at ${endCity}`;
+                        return;
+                    }
+
+                    let lat = startCoords[0] + (endCoords[0] - startCoords[0]) * (count / steps);
+                    let lng = startCoords[1] + (endCoords[1] - startCoords[1]) * (count / steps);
+                    
+                    activeMarker.setLatLng([lat, lng]);
+                    if(count % 20 === 0) map.panTo([lat, lng]);
+                }, 80);
+
+            } catch (err) {
+                statusBadge.innerText = `Map Engine fallback active for ${licensePlate}`;
+                map.setView(GEO_COORDINATES["Lahore"], 6);
+                activeMarker = L.circleMarker(GEO_COORDINATES["Lahore"], { radius: 8, fillColor: '#cca43b' }).addTo(map);
+            }
+        }
+
+        async function triggerGrokAnalysis(vehicleId) {
+            const panel = document.getElementById("aiInsightsPanel");
+            const title = document.getElementById("aiAssetTitle");
+            const aiKm = document.getElementById("aiKm");
+            const aiFuel = document.getElementById("aiFuel");
+            const aiEff = document.getElementById("aiEfficiency");
+            const responseBox = document.getElementById("aiGrokResponse");
+
+            panel.style.display = "block";
+            panel.scrollIntoView({ behavior: 'smooth' });
+            responseBox.innerHTML = `<span style="color: var(--text-muted);">Querying high-fidelity neural logs from Grok AI Engine...</span>`;
+            
+            try {
+                const res = await fetch(`/api/analytics/grok-insights/${vehicleId}`);
+                const aiData = await res.json();
+                
+                title.innerHTML = `Neural Core Diagnostics: <span class="brand-accent">${aiData.asset}</span>`;
+                aiKm.innerText = `${parseInt(aiData.metrics.total_tracked_kilometers).toLocaleString()} KM`;
+                aiFuel.innerText = `${aiData.metrics.total_fuel_disbursed} L`;
+                aiEff.innerText = aiData.metrics.calculated_efficiency;
+                responseBox.innerHTML = `<strong>Operational Insight:</strong><br><span style="color: var(--text-dark);">${aiData.grok_analysis_insight}</span>`;
+            } catch (err) {
+                responseBox.innerHTML = `<span style="color: #b91c1c;">Failed to establish compilation sequence with Grok-Beta core stream.</span>`;
+            }
+        }
+    </script>
+</body>
+</html>

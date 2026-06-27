@@ -1,0 +1,372 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransPak — Log Asset Metrics</title>
+    <style>
+        :root {
+            --bg-base: #f8fafc;
+            --surface-panel: #ffffff;
+            --border-prime: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --accent-lux: #1e293b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-base); color: var(--text-dark); padding: 3rem 2rem; }
+        header { max-width: 700px; margin: 0 auto 3rem auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--border-prime); padding-bottom: 1.5rem; }
+        h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; text-transform: uppercase; }
+        nav a { text-decoration: none; color: var(--text-muted); font-size: 0.9rem; margin-left: 2rem; transition: color 0.2s; }
+        nav a:hover, nav a.active { color: var(--text-dark); }
+        main { max-width: 700px; margin: 0 auto; }
+        .panel { background: var(--surface-panel); border: 1px solid var(--border-prime); border-radius: 6px; padding: 2.5rem; }
+        .form-group { margin-bottom: 1.75rem; }
+        label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; }
+        input, select, textarea { width: 100%; padding: 0.75rem 1rem; font-size: 0.95rem; border: 1px solid var(--border-prime); border-radius: 4px; background: #fafafa; color: var(--text-dark); }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-lux); background: #fff; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        button { background: var(--accent-lux); color: #fff; border: none; width: 100%; padding: 1rem; border-radius: 4px; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1rem; }
+        
+        /* Mobile Responsive Design */
+        @media screen and (max-width: 768px) {
+            body { padding: 1.5rem 1rem; }
+            header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            nav { flex-wrap: wrap; gap: 0.5rem; }
+            nav a { margin-left: 0; font-size: 0.8rem; }
+            h1 { font-size: 1.25rem; }
+            main { max-width: 100%; }
+            .grid-2 { grid-template-columns: 1fr; gap: 1rem; }
+            .panel { padding: 1.5rem; }
+            label { font-size: 0.7rem; }
+            input, select, textarea { font-size: 0.9rem; padding: 0.65rem; }
+            button { font-size: 0.8rem; }
+        }
+        
+        @media screen and (max-width: 480px) {
+            body { padding: 1rem; }
+            header { padding-bottom: 1rem; }
+            h1 { font-size: 1rem; }
+            nav a { font-size: 0.7rem; margin-left: 0.25rem; }
+            main { max-width: 100%; }
+            .panel { padding: 1rem; }
+            .form-group { margin-bottom: 1.25rem; }
+            label { font-size: 0.65rem; }
+            input, select, textarea { font-size: 0.85rem; padding: 0.5rem; }
+            button { font-size: 0.75rem; padding: 0.75rem; }
+            p { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>TransPak</h1>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Log Operations Telemetry</p>
+        </div>
+        <nav>
+            <a href="index.html">Console Dashboard</a>
+            <a href="form.html" class="active">Log Operations</a>
+            <a href="calendar.html">PPM Compliance</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="panel">
+            <form id="tripForm">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="vehicle_id">Select Asset / License Plate</label>
+                        <select id="vehicle_id" required><option value="">Loading active assets...</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="driver_id">Assigned Operator</label>
+                        <select id="driver_id" required><option value="">Loading available staff...</option></select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="start_time">Dispatch Timestamp</label>
+                        <input type="datetime-local" id="start_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time">Arrival Timestamp</label>
+                        <input type="datetime-local" id="end_time" required>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="start_odometer">Initial Odometer (KM)</label>
+                        <input type="number" id="start_odometer" required placeholder="e.g. 140000">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_odometer">Terminal Odometer (KM)</label>
+                        <input type="number" id="end_odometer" required placeholder="Must be higher than initial">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="fuel_liters">Fuel Disbursed (Liters)</label>
+                        <input type="number" step="0.01" id="fuel_liters" value="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="cost_per_liter">Commercial Unit Price</label>
+                        <input type="number" step="0.01" id="cost_per_liter" value="0.00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="route_details">Routing Topology Log</label>
+                    <textarea id="route_details" rows="2"></textarea>
+                </div>
+
+                <button type="submit">Commit Telemetry to Ledger</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchDropdownData();
+            
+            // Set current time defaults seamlessly
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('start_time').value = now.toISOString().slice(0,16);
+            document.getElementById('end_time').value = now.toISOString().slice(0,16);
+        });
+
+        async function fetchDropdownData() {
+            try {
+                // Fetch Vehicles
+                const vRes = await fetch('/api/vehicles');
+                const vehicles = await vRes.json();
+                const vSelect = document.getElementById("vehicle_id");
+                vSelect.innerHTML = '<option value="">-- Choose Asset --</option>';
+                vehicles.forEach(v => {
+                    vSelect.innerHTML += `<option value="${v.vehicle_id}">${v.license_plate} (${v.make} ${v.model})</option>`;
+                });
+
+                // Fetch Drivers
+                const dRes = await fetch('/api/drivers');
+                const drivers = await dRes.json();
+                const dSelect = document.getElementById("driver_id");
+                dSelect.innerHTML = '<option value="">-- Choose Operator --</option>';
+                drivers.forEach(d => {
+                    dSelect.innerHTML += `<option value="${d.driver_id}">${d.first_name} ${d.last_name} (${d.employee_id})</option>`;
+                });
+            } catch (err) {
+                console.error("Dropdown loading failed:", err);
+            }
+        }
+
+        document.getElementById("tripForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                vehicle_id: parseInt(document.getElementById("vehicle_id").value),
+                driver_id: parseInt(document.getElementById("driver_id").value),
+                start_time: new Date(document.getElementById("start_time").value).toISOString(),
+                end_time: new Date(document.getElementById("end_time").value).toISOString(),
+                start_odometer: parseInt(document.getElementById("start_odometer").value),
+                end_odometer: parseInt(document.getElementById("end_odometer").value),
+                route_details: document.getElementById("route_details").value,
+                fuel_liters: parseFloat(document.getElementById("fuel_liters").value) || null,
+                cost_per_liter: parseFloat(document.getElementById("cost_per_liter").value) || null
+            };
+
+            const response = await fetch('/api/trips', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                if (result.triggered_work_orders?.length > 0) {
+                    localStorage.setItem("lastTriggeredWorkOrder", JSON.stringify(result.triggered_work_orders[0]));
+                }
+                alert("Operation saved successfully.");
+                window.location.href = "index.html";
+            } else {
+                alert("Error: " + (result.detail || result.error));
+            }
+        });
+    </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransPak — Log Asset Metrics</title>
+    <style>
+        :root {
+            --bg-base: #f5f2eb;          /* Visible Premium Off-White */
+            --surface-panel: #ffffff;
+            --border-prime: #e5dfd3;
+            --text-dark: #2d2a22;
+            --text-muted: #7c7667;
+            --accent-lux: #cca43b;        /* Deep Mustard Yellow */
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-base); color: var(--text-dark); padding: 3rem 2rem; }
+        
+        header { max-width: 700px; margin: 0 auto 3rem auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--accent-lux); padding-bottom: 1.5rem; }
+        h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; text-transform: uppercase; color: var(--text-dark); }
+        .brand-accent { color: var(--accent-lux); }
+        
+        nav a { text-decoration: none; color: var(--text-muted); font-size: 0.9rem; margin-left: 2rem; transition: all 0.2s; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0; }
+        nav a:hover { color: var(--accent-lux); }
+        nav a.active { color: var(--text-dark); border-bottom: 3px solid var(--accent-lux); }
+        
+        main { max-width: 700px; margin: 0 auto; }
+        .panel { background: var(--surface-panel); border: 1px solid var(--border-prime); border-radius: 6px; padding: 2.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.01); }
+        .form-group { margin-bottom: 1.75rem; }
+        label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem; }
+        
+        input, select, textarea { width: 100%; padding: 0.75rem 1rem; font-size: 0.95rem; border: 1px solid var(--border-prime); border-radius: 4px; background: #faf8f5; color: var(--text-dark); font-weight: 500; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-lux); background: #fff; box-shadow: 0 0 0 3px rgba(204, 164, 59, 0.1); }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        
+        button { background: var(--accent-lux); color: #fff; border: none; width: 100%; padding: 1rem; border-radius: 4px; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1rem; transition: background 0.2s; box-shadow: 0 2px 4px rgba(204, 164, 59, 0.2); }
+        button:hover { opacity: 0.95; background: #b59032; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Trans<span class="brand-accent">Pak</span></h1>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Log Operations Telemetry</p>
+        </div>
+        <nav>
+            <a href="index.html">Console Dashboard</a>
+            <a href="form.html" class="active">Log Operations</a>
+            <a href="calendar.html">PPM Compliance</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="panel">
+            <form id="tripForm">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="vehicle_id">Select Asset / License Plate</label>
+                        <select id="vehicle_id" required><option value="">Loading active assets...</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="driver_id">Assigned Operator</label>
+                        <select id="driver_id" required><option value="">Loading available staff...</option></select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="start_time">Dispatch Timestamp</label>
+                        <input type="datetime-local" id="start_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time">Arrival Timestamp</label>
+                        <input type="datetime-local" id="end_time" required>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="start_odometer">Initial Odometer (KM)</label>
+                        <input type="number" id="start_odometer" required placeholder="e.g. 140000">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_odometer">Terminal Odometer (KM)</label>
+                        <input type="number" id="end_odometer" required placeholder="Must be higher than initial">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="fuel_liters">Fuel Disbursed (Liters)</label>
+                        <input type="number" step="0.01" id="fuel_liters" value="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="cost_per_liter">Commercial Unit Price</label>
+                        <input type="number" step="0.01" id="cost_per_liter" value="0.00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="route_details">Routing Topology Log</label>
+                    <textarea id="route_details" rows="2"></textarea>
+                </div>
+
+                <button type="submit">Commit Telemetry to Ledger</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchDropdownData();
+            
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('start_time').value = now.toISOString().slice(0,16);
+            document.getElementById('end_time').value = now.toISOString().slice(0,16);
+        });
+
+        async function fetchDropdownData() {
+            try {
+                const vRes = await fetch('/api/vehicles');
+                const vehicles = await vRes.json();
+                const vSelect = document.getElementById("vehicle_id");
+                vSelect.innerHTML = '<option value="">-- Choose Asset --</option>';
+                vehicles.forEach(v => {
+                    vSelect.innerHTML += `<option value="${v.vehicle_id}">${v.license_plate} (${v.make || ''} ${v.model || ''})</option>`;
+                });
+
+                const dRes = await fetch('/api/drivers');
+                const drivers = await dRes.json();
+                const dSelect = document.getElementById("driver_id");
+                dSelect.innerHTML = '<option value="">-- Choose Operator --</option>';
+                drivers.forEach(d => {
+                    dSelect.innerHTML += `<option value="${d.driver_id}">${d.first_name || ''} ${d.last_name || ''}</option>`;
+                });
+            } catch (err) {
+                console.error("Dropdown loading failed:", err);
+            }
+        }
+
+        document.getElementById("tripForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                vehicle_id: parseInt(document.getElementById("vehicle_id").value),
+                driver_id: parseInt(document.getElementById("driver_id").value),
+                start_time: new Date(document.getElementById("start_time").value).toISOString(),
+                end_time: new Date(document.getElementById("end_time").value).toISOString(),
+                start_odometer: parseInt(document.getElementById("start_odometer").value),
+                end_odometer: parseInt(document.getElementById("end_odometer").value),
+                route_details: document.getElementById("route_details").value,
+                fuel_liters: parseFloat(document.getElementById("fuel_liters").value) || null,
+                cost_per_liter: parseFloat(document.getElementById("cost_per_liter").value) || null
+            };
+
+            const response = await fetch('/api/trips', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert("Operation saved successfully.");
+                window.location.href = "index.html";
+            } else {
+                alert("Error: " + (result.detail || result.error));
+            }
+        });
+    </script>
+</body>
+</html>
